@@ -1,81 +1,122 @@
 const list = document.querySelector('#topics');
 const article = document.querySelector('#article');
 const search = document.querySelector('#search');
-let topics = [];
+const status = document.querySelector('#search-status');
+let categories = [];
 let active = '';
-const expanded = new Set();
-const plainText = html => html.replace(/<[^>]+>/g, ' ');
+let requestId = 0;
+const openCategories = new Set();
+const openTopics = new Set();
+const cache = new Map();
+const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const escapeHTML = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function renderList() {
-  const q = search.value.trim().toLocaleLowerCase('vi');
-  list.replaceChildren();
-  for (const topic of topics) {
-    const children = topic.children || [];
-    const matchingChildren = children.filter(c => (c.title + ' ' + plainText(c.html)).toLocaleLowerCase('vi').includes(q));
-    const matchesParent = (topic.title + ' ' + plainText(topic.html)).toLocaleLowerCase('vi').includes(q);
-    if (q && !matchesParent && !matchingChildren.length) continue;
-    const group = document.createElement('div');
-    group.className = 'topic-group';
-    const row = document.createElement('div');
-    row.className = 'topic-row';
-    const parent = document.createElement('button');
-    parent.type = 'button';
-    parent.className = 'topic-parent' + (active === topic.id ? ' selected' : '');
-    parent.textContent = topic.title;
-    parent.addEventListener('click', () => {
-      if (children.length) expanded.has(topic.id) ? expanded.delete(topic.id) : expanded.add(topic.id);
-      show(topic.id);
-    });
-    row.append(parent);
-    if (children.length) {
-      const toggle = document.createElement('button');
-      toggle.type = 'button';
-      const open = q ? true : expanded.has(topic.id);
-      toggle.className = 'topic-toggle';
-      toggle.textContent = open ? '▾' : '▸';
-      toggle.setAttribute('aria-label', (open ? 'Thu gọn ' : 'Mở rộng ') + topic.title);
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.addEventListener('click', () => {expanded.has(topic.id) ? expanded.delete(topic.id) : expanded.add(topic.id); renderList();});
-      row.append(toggle);
-    }
-    group.append(row);
-    if (children.length && (q || expanded.has(topic.id))) {
-      const subnav = document.createElement('div');
-      subnav.className = 'subtopics';
-      for (const child of (q && !matchesParent ? matchingChildren : children)) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = child.title;
-        btn.className = 'subtopic' + (active === child.id ? ' selected' : '');
-        btn.addEventListener('click', () => show(child.id));
-        subnav.append(btn);
-      }
-      group.append(subnav);
-    }
-    list.append(group);
-  }
-  if (!list.children.length) list.textContent = 'Không có kết quả.';
+function button(text, className, click, expanded) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.textContent = text;
+  el.className = className;
+  el.addEventListener('click', click);
+  if (expanded !== undefined) el.setAttribute('aria-expanded', String(expanded));
+  return el;
 }
-function show(id) {
-  let item = topics.find(t => t.id === id);
-  if (!item) {
-    for (const topic of topics) {
-      item = (topic.children || []).find(c => c.id === id);
-      if (item) { expanded.add(topic.id); break; }
+function renderList() {
+  const q = norm(search.value.trim());
+  list.replaceChildren();
+  let matches = 0;
+  for (const cat of categories) {
+    const filteredTopics = [];
+    for (const topic of cat.topics) {
+      const matchGroup = norm(cat.title + ' ' + topic.title).includes(q);
+      const pages = q && !matchGroup ? topic.pages.filter(p => norm(p.title + ' ' + p.search).includes(q)) : topic.pages;
+      if (pages.length) filteredTopics.push({topic, pages});
     }
+    if (!filteredTopics.length) continue;
+    const catOpen = !!q || openCategories.has(cat.id);
+    const catWrap = document.createElement('div');
+    catWrap.className = 'category';
+    const catBtn = button((catOpen ? '▾ ' : '▸ ') + cat.title, 'category-button', () => {
+      openCategories.has(cat.id) ? openCategories.delete(cat.id) : openCategories.add(cat.id);
+      renderList();
+    }, catOpen);
+    catWrap.append(catBtn);
+    if (catOpen) {
+      const topicsWrap = document.createElement('div');
+      topicsWrap.className = 'topic-list';
+      for (const {topic, pages} of filteredTopics) {
+        const topicKey = cat.id + '/' + topic.id;
+        const topicOpen = !!q || openTopics.has(topicKey);
+        const topicWrap = document.createElement('div');
+        topicWrap.className = 'topic-group';
+        topicWrap.append(button((topicOpen ? '▾ ' : '▸ ') + topic.title, 'topic-button', () => {
+          openTopics.has(topicKey) ? openTopics.delete(topicKey) : openTopics.add(topicKey);
+          renderList();
+        }, topicOpen));
+        if (topicOpen) {
+          const pagesWrap = document.createElement('div');
+          pagesWrap.className = 'page-list';
+          // Limit search results to keep the DOM responsive even for large knowledge bases.
+          const visible = q ? pages.slice(0, 100) : pages;
+          for (const page of visible) {
+            matches++;
+            pagesWrap.append(button(page.title, 'page-button' + (active === page.id ? ' selected' : ''), () => show(page.id)));
+          }
+          if (q && pages.length > 100) {
+            const hint = document.createElement('small');
+            hint.textContent = 'Hiển thị 100 trang đầu. Hãy tìm cụ thể hơn.';
+            pagesWrap.append(hint);
+          }
+          topicWrap.append(pagesWrap);
+        }
+        topicsWrap.append(topicWrap);
+      }
+      catWrap.append(topicsWrap);
+    }
+    list.append(catWrap);
   }
-  if (!item) return;
+  status.textContent = q ? (list.children.length ? 'Kết quả phù hợp (tối đa 100 trang mỗi chủ đề)' : 'Không có kết quả') : '';
+}
+function findPage(id) {
+  for (const cat of categories) for (const topic of cat.topics) {
+    const page = topic.pages.find(p => p.id === id);
+    if (page) return {cat, topic, page};
+  }
+  return null;
+}
+async function show(id) {
+  const found = findPage(id);
+  if (!found) return;
+  const {cat, topic, page} = found;
   active = id;
-  // Markdown content is maintained by trusted repository contributors.
-  article.innerHTML = item.html || '<h1>' + item.title.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</h1><p>Chọn một trang con bên trái.</p>';
+  openCategories.add(cat.id);
+  openTopics.add(cat.id + '/' + topic.id);
   renderList();
   history.replaceState(null, '', '#' + encodeURIComponent(id));
+  const thisRequest = ++requestId;
+  article.textContent = 'Đang tải trang...';
+  try {
+    if (!cache.has(id)) {
+      const response = await fetch(page.url);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      cache.set(id, await response.json());
+    }
+    if (thisRequest !== requestId) return;
+    const data = cache.get(id);
+    // Only trusted repository contributors should edit Markdown; rendered HTML is not sanitized.
+    article.innerHTML = '<div class="breadcrumb">' + [cat.title, topic.title, page.title].map(escapeHTML).join(' / ') + '</div>' + data.html;
+  } catch (error) {
+    if (thisRequest === requestId) article.textContent = 'Không tải được trang: ' + error.message;
+  }
 }
 search.addEventListener('input', renderList);
-fetch('./content.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(data => {
-  topics = data;
-  if (!topics.length) { article.textContent = 'Chưa có nội dung.'; return; }
+window.addEventListener('hashchange', () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (findPage(id)) show(id);
+});
+fetch('./index.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(data => {
+  categories = data;
+  const first = categories.flatMap(c => c.topics.flatMap(t => t.pages))[0];
+  if (!first) { article.textContent = 'Chưa có nội dung.'; return; }
   const wanted = decodeURIComponent(location.hash.slice(1));
-  const exists = topics.some(t => t.id === wanted || (t.children || []).some(c => c.id === wanted));
-  show(exists ? wanted : topics[0].id);
-}).catch(e => { article.textContent = 'Không tải được content.json: ' + e.message; });
+  show(findPage(wanted) ? wanted : first.id);
+}).catch(e => { article.textContent = 'Không tải được index.json: ' + e.message; });

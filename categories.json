@@ -1,0 +1,20 @@
+{
+  "category_titles": {
+    "java": "Java",
+    "framework": "Framework",
+    "database": "Database & Cache",
+    "messaging": "Messaging",
+    "architecture": "System Design",
+    "company": "Manulife",
+    "other": "Khác"
+  },
+  "legacy_topics": {
+    "java-core": "java",
+    "spring": "framework",
+    "redis": "database",
+    "mysql": "database",
+    "kafka": "messaging",
+    "system-design": "architecture",
+    "manulife": "company"
+  }
+}
