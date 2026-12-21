@@ -7,8 +7,7 @@
     "database": "Database & Cache",
     "messaging": "Messaging 123",
     "architecture": "System Design",
-    "company": "Company IT",
-    "other": "Khác"
+    "company": "Company IT"
   },
   "legacy_topics": {
     "java-core": "java",
