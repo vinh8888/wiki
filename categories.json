@@ -1,5 +1,7 @@
 {
   "category_titles": {
+    "Technologies": "Technologies",
+    "interview": "Interview",	
     "java": "Java",
     "framework": "Framework",
     "database": "Database & Cache",
