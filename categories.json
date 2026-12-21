@@ -1,6 +1,6 @@
 {
   "category_titles": {
-    "Technologies": "Technologies",
+    "technologies": "Technologies",
     "interview": "Interview",	
     "java": "Java",
     "framework": "Framework",
@@ -17,6 +17,7 @@
     "mysql": "database",
     "kafka": "messaging",
     "system-design": "architecture",
+	"mfv": "interview",
     "manulife": "company"
   }
 }
