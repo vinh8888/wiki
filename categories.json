@@ -7,7 +7,7 @@
     "database": "Database & Cache",
     "messaging": "Messaging 123",
     "architecture": "System Design",
-    "company": "Company IT"
+    "company-it": "Company IT"
   },
   "legacy_topics": {
     "java-core": "java",
@@ -15,7 +15,6 @@
     "redis": "database",
     "mysql": "database",
     "kafka": "messaging",
-    "system-design": "architecture",
-    "manulife": "company"
+    "system-design": "architecture"
   }
 }
