@@ -16,7 +16,6 @@
     "mysql": "database",
     "kafka": "messaging",
     "system-design": "architecture",
-    "manulife": "company",
-	"mfv": "interview",
+    "manulife": "company"
   }
 }
