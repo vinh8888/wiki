@@ -31,7 +31,7 @@ for md in sorted(source.glob('*.md')):
     topic=md.stem; cat=legacy.get(topic,'other')
     add(cat,topic,title(md.read_text(encoding='utf-8'),topic),md)
     for child in sorted((source/topic).glob('*.md')): add(cat,topic,title(md.read_text(encoding='utf-8'),topic),child)
-for folder in sorted(p for p in source.iterdir() if p.is_dir() and not (source/(p.name+'.md')).exists()):
+for folder in sorted(p for p in source.iterdir() if p.is_dir() and p.name in legacy and not (source/(p.name+'.md')).exists()):
     for md in sorted(folder.glob('*.md')): add(legacy.get(folder.name,'other'),folder.name,folder.name.replace('-',' ').title(),md)
 index=[]
 for cat in result.values():
