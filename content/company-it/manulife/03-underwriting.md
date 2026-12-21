@@ -100,13 +100,20 @@ Các ID và status trên chỉ là ví dụ; tên trạng thái thực tế ph�
 
 Nếu Vinh đang tìm hiểu hệ thống bảo hiểm nhân thọ như Manulife, nên nắm thêm:
 
-NB (New Business): Nghiệp vụ khai thác hợp đồng mới.
-UW (Underwriting): Thẩm định bảo hiểm.
-STP (Straight Through Processing): Xử lý tự động không cần can thiệp thủ công.
-Auto Underwriting: Thẩm định tự động dựa trên bộ quy tắc.
-Manual Underwriting: Thẩm định bởi chuyên viên.
-Policy Issuance: Phát hành hợp đồng.
-Requirement: Yêu cầu bổ sung thông tin hoặc tài liệu.
-Loading: Phần phí bảo hiểm tăng thêm do rủi ro.
+**NB (New Business):** Nghiệp vụ khai thác hợp đồng mới.
+
+**UW (Underwriting):** Thẩm định bảo hiểm.
+
+**STP (Straight Through Processing):** Xử lý tự động không cần can thiệp thủ công.
+
+**Auto Underwriting:** Thẩm định tự động dựa trên bộ quy tắc.
+
+**Manual Underwriting:** Thẩm định bởi chuyên viên.
+
+**Policy Issuance:** Phát hành hợp đồng.
+
+**Requirement:** Yêu cầu bổ sung thông tin hoặc tài liệu.
+
+**Loading:** Phần phí bảo hiểm tăng thêm do rủi ro.
 
 Điểm quan trọng: Underwriting không đồng nghĩa với việc phê duyệt Application. Underwriting là cả quá trình đánh giá rủi ro, còn Approval chỉ là một trong những kết quả của quá trình đó.
