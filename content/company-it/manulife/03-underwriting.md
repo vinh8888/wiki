@@ -21,7 +21,7 @@ Trong bảo hiểm nhân thọ (Life Insurance), Underwriting thường diễn r
 
 ## Underwriting kiểm tra những gì?
 
-Ví dụ khách hàng Nguyễn Văn A, 40 tuổi, đăng ký bảo hiểm nhân thọ với số tiền bảo hiểm 2 tỷ VNĐ.
+**Ví dụ** khách hàng Nguyễn Văn A, 40 tuổi, đăng ký bảo hiểm nhân thọ với số tiền bảo hiểm 2 tỷ VNĐ.
 
 Underwriter (chuyên viên thẩm định) có thể đánh giá:
 
@@ -47,7 +47,7 @@ Tùy sản phẩm và mức độ rủi ro, khách hàng có thể được yêu
 | Declined | Từ chối bảo hiểm |
 | Pending Requirements | Chờ bổ sung hồ sơ hoặc khám sức khỏe |
 
-Ví dụ:
+**Ví dụ:**
 
 Khách hàng có tiền sử cao huyết áp. Underwriter có thể yêu cầu kết quả khám sức khỏe và quyết định chấp nhận với mức phí tăng thêm.
 
@@ -57,27 +57,27 @@ Với vai trò Back-end Developer, Vinh có thể hình dung luồng xử lý nh
 
 Agent → Application Service → Underwriting Service → Policy Service
 
-Ví dụ:
+**Ví dụ:**
 
-Bước 1: Agent submit Application
+**Bước 1:** Agent submit Application
 
 Agent ID: AGT001
 Customer ID: CUS001
 Application ID: APP001
 Status: SUBMITTED
 
-Bước 2: Application được chuyển sang Underwriting
+**Bước 2:** Application được chuyển sang Underwriting
 
 Underwriting Case ID: UW001
 Application ID: APP001
 Status: UNDER_REVIEW
 
-Bước 3: Underwriter đánh giá
+**Bước 3:** Underwriter đánh giá
 
 Decision: APPROVED
 Risk Classification: STANDARD
 
-Bước 4: Phát hành Policy
+**Bước 4:** Phát hành Policy
 
 Policy Number: POL001
 Status: ISSUED
