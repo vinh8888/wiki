@@ -6,7 +6,6 @@
     "framework": "Framework",
     "database": "Database & Cache",
     "messaging": "Messaging 123",
-    "architecture": "System Design",
     "company-it": "Company IT"
   },
   "legacy_topics": {
@@ -14,7 +13,6 @@
     "spring": "framework",
     "redis": "database",
     "mysql": "database",
-    "kafka": "messaging",
-    "system-design": "architecture"
+    "kafka": "messaging"
   }
 }
