@@ -1,70 +1,42 @@
 from pathlib import Path
-import json
-import re
-import markdown
-
-root = Path(__file__).resolve().parents[1]
-source = root / 'content'
-out = root / 'dist'
-page_dir = out / 'pages'
-page_dir.mkdir(parents=True, exist_ok=True)
-
-# Existing files remain valid. Categories can be adjusted in categories.json.
-config_path = root / 'categories.json'
-config = json.loads(config_path.read_text(encoding='utf-8')) if config_path.exists() else {}
-category_titles = config.get('category_titles', {})
-assignments = config.get('legacy_topics', {})
-categories = {}
-
-def label(slug):
-    return category_titles.get(slug, slug.replace('-', ' ').title())
-
-def heading(text, fallback):
-    return next((line[2:].strip() for line in text.splitlines() if line.startswith('# ')), fallback)
-
-def add(category_id, topic_id, topic_title, path):
-    raw = path.read_text(encoding='utf-8')
-    page_id = path.relative_to(source).with_suffix('').as_posix()
-    title = heading(raw, path.stem.replace('-', ' ').title())
-    html = markdown.markdown(raw, extensions=['tables', 'fenced_code'])
-    # Save content separately. The navigation index has only metadata and search text.
-    target = page_dir / (page_id + '.json')
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps({'id': page_id, 'title': title, 'html': html}, ensure_ascii=False), encoding='utf-8')
-    cat = categories.setdefault(category_id, {'id': category_id, 'title': label(category_id), 'topics': {}})
-    topic = cat['topics'].setdefault(topic_id, {'id': topic_id, 'title': topic_title, 'pages': []})
-    text = re.sub(r'[`*_#>|\[\]()]', ' ', raw)
-    text = re.sub(r'\s+', ' ', text).strip()
-    topic['pages'].append({'id': page_id, 'title': title, 'search': text[:3000], 'url': './pages/' + page_id + '.json'})
-
-# Backward-compatible layout: content/spring.md + content/spring/*.md.
-for parent in sorted(source.glob('*.md')):
-    topic_id = parent.stem
-    category_id = assignments.get(topic_id, 'other')
-    parent_text = parent.read_text(encoding='utf-8')
-    topic_title = heading(parent_text, topic_id)
-    add(category_id, topic_id, topic_title, parent)
-    for child in sorted((source / topic_id).glob('*.md')):
-        add(category_id, topic_id, topic_title, child)
-
-# Also support old folders without a parent overview file.
-for folder in sorted(p for p in source.iterdir() if p.is_dir()):
-    if (source / (folder.name + '.md')).exists():
-        continue
-    legacy_children = sorted(folder.glob('*.md'))
-    for child in legacy_children:
-        add(assignments.get(folder.name, 'other'), folder.name, folder.name.replace('-', ' ').title(), child)
-
-# Native three-level layout: content/<category>/<topic>/<page>.md
-for path in sorted(source.glob('*/*/*.md')):
-    cat, topic = path.relative_to(source).parts[:2]
-    add(cat, topic, topic.replace('-', ' ').title(), path)
-
-result = []
-for cat in categories.values():
-    cat['topics'] = list(cat['topics'].values())
-    result.append(cat)
-(out / 'index.json').write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
-for name in ('index.html', 'app.js', 'styles.css'):
-    (out / name).write_bytes((root / name).read_bytes())
-print(f'Built {len(result)} categories, {sum(len(c["topics"]) for c in result)} topics, {sum(len(t["pages"]) for c in result for t in c["topics"])} pages')
+import json, re, markdown
+root=Path(__file__).resolve().parents[1]
+source=root/'content'; out=root/'dist'; out.mkdir(exist_ok=True)
+config=json.loads((root/'categories.json').read_text(encoding='utf-8')) if (root/'categories.json').exists() else {}
+titles=config.get('category_titles',{})
+legacy=config.get('legacy_topics',{})
+result={}
+def title(text, fallback):
+    return next((x[2:].strip() for x in text.splitlines() if x.startswith('# ')),fallback)
+def add(cat,topic,topic_title,path,standalone=False):
+    raw=path.read_text(encoding='utf-8'); rel=path.relative_to(source).with_suffix('').as_posix()
+    name=title(raw,path.stem.replace('-',' ').title()); html=markdown.markdown(raw,extensions=['tables','fenced_code'])
+    target=out/'pages'/(rel+'.json'); target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_text(json.dumps({'id':rel,'title':name,'html':html},ensure_ascii=False),encoding='utf-8')
+    c=result.setdefault(cat,{'id':cat,'title':titles.get(cat,cat.replace('-',' ').title()),'topics':{}})
+    t=c['topics'].setdefault(topic,{'id':topic,'title':topic_title,'pages':[]})
+    text=re.sub(r'\s+',' ',re.sub(r'<[^>]*>|[`*_#>|\[\]()]',' ',raw)).strip()
+    t['pages'].append({'id':rel,'title':name,'search':text[:3000],'url':'./pages/'+rel+'.json'})
+# New model: content/Technologies/AI.md is a level-2 leaf;
+# content/Technologies/AI/*.md makes AI a level-2 folder with level-3 pages.
+for category in sorted(p for p in source.iterdir() if p.is_dir()):
+    for md in sorted(category.glob('*.md')):
+        folder=category/md.stem
+        add(category.name,md.stem,title(md.read_text(encoding='utf-8'),md.stem),md)
+    for folder in sorted(p for p in category.iterdir() if p.is_dir()):
+        for md in sorted(folder.glob('*.md')):
+            add(category.name,folder.name,folder.name.replace('-',' ').title(),md)
+# Compatibility with original flat topics and child folders.
+for md in sorted(source.glob('*.md')):
+    topic=md.stem; cat=legacy.get(topic,'other')
+    add(cat,topic,title(md.read_text(encoding='utf-8'),topic),md)
+    for child in sorted((source/topic).glob('*.md')): add(cat,topic,title(md.read_text(encoding='utf-8'),topic),child)
+for folder in sorted(p for p in source.iterdir() if p.is_dir() and not (source/(p.name+'.md')).exists()):
+    for md in sorted(folder.glob('*.md')): add(legacy.get(folder.name,'other'),folder.name,folder.name.replace('-',' ').title(),md)
+index=[]
+for cat in result.values():
+    cat['topics']=list(cat['topics'].values()); index.append(cat)
+(out/'index.json').write_text(json.dumps(index,ensure_ascii=False),encoding='utf-8')
+for name in ('index.html','app.js','styles.css'):
+    (out/name).write_bytes((root/name).read_bytes())
+print('Built',sum(len(t['pages']) for c in index for t in c['topics']),'pages')
